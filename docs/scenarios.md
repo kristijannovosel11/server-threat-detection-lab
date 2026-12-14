@@ -1,8 +1,24 @@
 # Detection Scenarios
 
-This document describes the security scenarios used in the lab.
+This document describes the legitimate traffic baseline and security scenarios used in the lab.
 
-The SSH brute-force scenario has been executed and documented. The remaining scenarios are planned for later testing.
+The legitimate traffic baseline and SSH brute-force scenario have been executed and documented. The remaining scenarios are planned for later testing.
+
+## Legitimate Traffic Baseline
+
+Tools: OpenSSH, Firefox, curl
+Goal: Generate normal server activity for later evaluation.
+
+Observed results:
+
+- 5 successful SSH authentications
+- 8 HTTP requests
+- 32 Suricata events
+- 0 matching Suricata alerts
+
+Full documentation: [Legitimate Traffic Baseline](legitimate-traffic.md)
+
+Status: Completed
 
 ## Scenario 1: SSH Brute Force
 

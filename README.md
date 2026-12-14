@@ -31,6 +31,7 @@ Current components:
 
 Current scenario status:
 
+- Legitimate SSH and HTTP traffic - completed (baseline)
 - SSH brute-force attempts - completed
 - Port scanning - planned
 - HTTP request abuse - planned
@@ -56,7 +57,15 @@ The project will use quantitative metrics such as:
 - False Negatives
 - Detection coverage by data source
 
-## Completed Lab Scenario
+## Completed Lab Scenarios
+
+### Legitimate Traffic Baseline
+
+I generated five legitimate SSH sessions and eight HTTP requests from the Ubuntu client.
+
+Suricata recorded the network activity without generating matching alerts.
+
+[Legitimate Traffic Baseline](docs/legitimate-traffic.md)
 
 ### SSH Brute-Force Detection
 
@@ -81,4 +90,4 @@ Full documentation and evidence:
 
 This project is currently in progress as part of a master's thesis laboratory implementation.
 
-The SSH brute-force scenario has been completed and documented. Additional scenarios and correlation analysis will be added as the laboratory work continues.
+The legitimate traffic baseline and SSH brute-force scenario have been completed and documented. Additional scenarios and correlation analysis will be added as the laboratory work continues.
