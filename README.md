@@ -69,22 +69,28 @@ Suricata recorded the network activity without generating matching alerts.
 
 ### SSH Brute-Force Detection
 
-I executed a controlled SSH brute-force test from Kali Linux against the Ubuntu target server.
+I compared OpenSSH authentication logs with Suricata events
+during a controlled SSH experiment.
 
-The test included:
+| Metric | Result |
+|---|---:|
+| Planned password attempts | 30 |
+| Failed authentication records | 34 |
+| SSH events | 9 |
+| Matching network flows | 9 |
+| Packets in the analysis window | 301 |
+| Matching Suricata alerts | 0 |
 
-- 30 password attempts with Hydra
-- SSH authentication log analysis
-- Suricata SSH event analysis
-- packet capture with tcpdump
+I matched SSH and flow events using the Suricata flow_id field.
+The packet count matched the filtered PCAP capture.
 
-The SSH logs clearly recorded the failed authentication attempts.
+The server recorded repeated authentication failures, while
+Suricata identified the SSH traffic without generating a matching
+security alert.
 
-Suricata recorded the SSH traffic, but no matching alert was generated with the active ruleset.
-
-Full documentation and evidence:
-
-[SSH Brute-Force Scenario](docs/ssh-bruteforce.md)
+[Full documentation](docs/ssh-bruteforce.md) |
+[Evidence](evidence/ssh-bruteforce/run-20261215/) |
+[Pilot experiment](docs/ssh-bruteforce-pilot.md)
 
 ## Repository Status
 

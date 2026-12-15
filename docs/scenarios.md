@@ -22,21 +22,30 @@ Status: Completed
 
 ## Scenario 1: SSH Brute Force
 
-Tool: Hydra  
-Goal: Generate repeated failed SSH login attempts.
+**Status:** Completed
 
-Observed results:
+**Goal:** Compare network visibility and server-side
+authentication records during repeated failed SSH login attempts.
 
-- SSH authentication logs recorded repeated failed login attempts from the attacker
-- Suricata recorded the SSH network connections
-- No matching Suricata alert was generated with the active ruleset
-- PCAP traffic was captured for later analysis
+**Tools:** Hydra, OpenSSH, Suricata, tcpdump, jq, awk, grep and top.
 
-Full scenario documentation:
+**Observed results:**
 
-`docs/ssh-bruteforce.md`
+- 30 planned password attempts reported by Hydra
+- 34 failed authentication records in auth.log
+- 0 successful authentications
+- 9 SSH events and 9 matching flow records
+- 301 packets in the main activity window
+- 0 matching Suricata alerts
 
-Status: Completed
+I verified the packet count using both the PCAP capture and
+Suricata flow records.
+
+[Scenario documentation](ssh-bruteforce.md)
+
+[Experiment evidence](../evidence/ssh-bruteforce/run-20261215/)
+
+[Pilot experiment](ssh-bruteforce-pilot.md)
 
 ## Scenario 2: Port Scanning
 

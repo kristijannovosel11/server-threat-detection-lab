@@ -1,123 +1,156 @@
-# SSH Brute-Force Scenario
+# SSH Brute-Force Detection
 
 ## Goal
 
-I used this scenario to generate repeated failed SSH login attempts against the target server.
+I wanted to compare how Suricata and OpenSSH authentication logs
+record repeated failed SSH login attempts.
 
-The goal was to compare what the SSH authentication logs record and what Suricata sees on the network.
+I also wanted to check whether Suricata would generate a security
+alert with the existing ruleset.
 
-## Lab Setup
+I performed this experiment on December 15, 2026, in my isolated
+VirtualBox lab as part of my master's thesis.
 
-- Attacker: Kali Linux - 192.168.100.20
-- Target: Ubuntu Server - 192.168.100.10
-- Service: OpenSSH on TCP port 22
-- Network IDS: Suricata
-- Attack tool: Hydra
+An earlier [pilot experiment](ssh-bruteforce-pilot.md) was completed
+in October 2026. I used that experience to improve data collection,
+timestamp tracking and resource monitoring.
 
-The machines communicated through the isolated laboratory network.
+## Environment
+
+| Component | Details |
+|---|---|
+| Target | Ubuntu Server 24.04.4 LTS |
+| Target IP | 192.168.100.10 |
+| Source | Kali Linux 2026.1 |
+| Source IP | 192.168.100.20 |
+| Network interface | enp0s8 |
+| SSH server | OpenSSH 9.6p1 |
+| Network IDS | Suricata 7.0.3 |
+| Loaded rules | 49,582 |
+| Failed rules | 0 |
+| Client tool | Hydra 9.6 |
+| Packet capture | tcpdump 4.99.4 |
+| JSON processing | jq 1.7 |
 
 ## Test Procedure
 
-First, I confirmed that TCP port 22 was open on the target server.
+Before the experiment, I checked time synchronization on both
+virtual machines and verified the running services on the target.
 
-I created a test wordlist with 30 incorrect passwords.
+I recorded the initial log positions, file inode numbers and SHA-256
+checksums of the Suricata configuration and ruleset.
 
-I then executed Hydra against the `target` user:
+I collected a 30-second idle resource measurement and monitored
+CPU and memory usage with top at two-second intervals during
+the experiment.
 
-```bash
-hydra -l target -P ~/ssh_bruteforce_wordlist_final.txt -t 4 -V ssh://192.168.100.10
-```
+I captured SSH traffic on the target and collected data from:
 
-Hydra executed 30 password attempts and reported that no valid password was found.
+- /var/log/auth.log
+- /var/log/suricata/eve.json
+- The PCAP capture
+- CPU and memory measurements
 
-During the test, I captured SSH traffic with tcpdump. The final PCAP contained 300 captured packets and no packets were dropped by the capture process.
+The client reported 30 planned password attempts against the
+lab account. No valid password was found.
 
-## SSH Log Observation
+### Data Filtering
 
-The target server recorded repeated failed authentication events in `auth.log`.
+The main activity took place between 13:22:05 and 13:22:32 CET.
 
-The log contains entries such as:
+The original capture also included earlier manual SSH activity.
+I used timestamps to separate the main experiment from those
+previous connections.
 
-```text
-pam_unix(sshd:auth): authentication failure
-Failed password for target from 192.168.100.20
-```
+The manual connections used OpenSSH_10.2p1, while the main
+experiment used libssh_0.11.3. I used this information as an
+additional check when reviewing the SSH events.
 
-The log also showed messages such as `maximum authentication attempts exceeded` and `Too many authentication failures`.
+The original capture contained 428 packets. I identified 301
+packets in the main activity window and excluded 127 packets
+from earlier activity.
 
-I did not assume that every Hydra attempt produced exactly one matching log line because SSH and PAM can record the authentication process using multiple event types.
+tcpdump reported zero packets dropped by the kernel.
 
-A small sample is stored in:
+## Observed Results
 
-`evidence/ssh-bruteforce/auth_sample.txt`
+| Metric | Result |
+|---|---:|
+| Planned password attempts reported by Hydra | 30 |
+| Failed password records | 34 |
+| Successful authentications | 0 |
+| Authentication limit events | 4 |
+| SSH events in Suricata | 9 |
+| Matching flow events | 9 |
+| Packets in the main activity window | 301 |
+| Matching Suricata alerts | 0 |
 
-## Suricata Configuration
+### OpenSSH Authentication Logs
 
-The target server used Suricata version `7.0.3`.
+I found 34 Failed password records across eight source ports.
 
-The active rule configuration used:
+The server also recorded four authentication limit events.
+I checked the PAM messages and found the same total number
+of authentication failures.
 
-- rule file: `/var/lib/suricata/rules/suricata.rules`
-- loaded rules: `49,582`
-- failed rules: `0`
+The four earlier manual authentication failures were outside
+the main activity window and were excluded.
 
-The Suricata startup log confirmed that one rule file was processed successfully.
-`suricata-update list-enabled-sources` returned no separately enabled rule sources, so I do not assume a specific external ruleset provider.
+I found no identical duplicate log entries. The exact reason for
+the difference between the 30 planned attempts and the 34
+server-side failure records remains unconfirmed.
 
-## Suricata Observation
+### Suricata Events
 
-Suricata recorded SSH traffic from `192.168.100.20` to `192.168.100.10` on TCP port 22.
+Suricata recorded nine SSH events with nine unique flow IDs.
 
-The EVE JSON output contains SSH events with:
+I matched the SSH events with their corresponding flow records
+using the flow_id field. Some flow records were written after
+the SSH communication had ended.
 
-- source IP: `192.168.100.20`
-- destination IP: `192.168.100.10`
-- destination port: `22`
-- event type: `ssh`
+| Traffic direction | Packets |
+|---|---:|
+| To server | 135 |
+| To client | 166 |
+| Total | 301 |
 
-For the final run, I checked new EVE JSON entries generated after the recorded pre-test position and filtered alert events containing the attacker IP address.
+The total packet count matched the filtered PCAP capture.
 
-The alert count was calculated using the following command:
+All eight source ports associated with failed authentication
+were present in the Suricata SSH events. One additional SSH
+connection ended before a failed password was recorded.
 
-```bash
-sudo tail -n +15600 /var/log/suricata/eve.json \
-  | grep '"event_type":"alert"' \
-  | grep '192.168.100.20' \
-  | wc -l
-```
-
-Line `15599` was recorded as the last EVE JSON line before the final test, so the analysis started from line `15600`.
-The number of matching Suricata alerts was:
-
-```text
-0
-```
-
-Suricata therefore had visibility of the SSH connections, but I found no matching alert for this test with the active ruleset.
+Suricata recorded the SSH communication without generating
+a matching security alert during this experiment.
 
 ## Evidence
 
-The following files are stored in `evidence/ssh-bruteforce/`:
+I included selected records and summaries from the experiment.
 
-- `auth_sample.txt` - sample of SSH authentication events
-- `suricata_ssh_sample.json` - sample of Suricata SSH events
-- `suricata_alert_count.txt` - matching alert count for the final run
-- `ssh_bruteforce_final.pcap` - captured SSH traffic
+| File | Description |
+|---|---|
+| [Authentication sample](../evidence/ssh-bruteforce/run-20261215/auth_sample.txt) | First and last four failed password records |
+| [SSH events](../evidence/ssh-bruteforce/run-20261215/suricata_ssh_events.json) | Nine filtered SSH events |
+| [Flow events](../evidence/ssh-bruteforce/run-20261215/suricata_flow_events.json) | Matching network flow records |
+| [Alert count](../evidence/ssh-bruteforce/run-20261215/suricata_alert_count.txt) | Matching alert count |
+| [Capture statistics](../evidence/ssh-bruteforce/run-20261215/tcpdump_stats.txt) | Statistics for the complete capture |
+| [Experiment summary](../evidence/ssh-bruteforce/run-20261215/experiment_summary.txt) | Environment, timestamps and results |
 
-## What I learned
+The JSON files contain one event per line.
 
-I could see repeated failed login attempts in the server's SSH logs.
-
-Suricata recorded the SSH connections, but I found no matching alerts for this test.
-
-I learned that seeing network traffic does not automatically mean that an IDS will flag the activity.
+I keep the original logs, full PCAP capture and resource
+measurements in a separate local backup for further analysis.
 
 ## Limitations
 
-This was one controlled test with one attacker and one target.
+I performed this experiment in an isolated virtual environment
+using a single server and a fixed Suricata ruleset. The results
+may differ in other network environments or with different
+detection rules.
 
-I used a wordlist with 30 incorrect passwords.
+I could not confirm the exact cause of the difference between
+the 30 planned password attempts and the 34 failed authentication
+records.
 
-The result depends on the active Suricata rules and configuration.
-
-It does not show how Suricata would perform in other scenarios.
+Resource analysis and automated event correlation are part of
+the next evaluation phase.

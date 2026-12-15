@@ -1,0 +1,69 @@
+SCENARIO: S1 - SSH brute-force
+DATE: 2026-12-15
+TIMEZONE: Europe/Zagreb (CET, UTC+01:00)
+
+TARGET
+IP: 192.168.100.10
+Interface: enp0s8
+Service: OpenSSH 9.6p1
+Suricata: 7.0.3
+Loaded rules: 49582
+
+SOURCE
+IP: 192.168.100.20
+Operating system: Kali Linux 2026.1
+Client tool: Hydra 9.6
+Source run ID: 20261215-124451
+
+TIME REFERENCES
+Idle measurement start: 13:07:37
+Idle measurement end: 13:08:07
+Resource monitoring start: 13:09:42
+Last recorded resource sample: 13:26:03
+Packet capture start: 13:10:20
+Main activity start: 13:22:05
+Main activity end: 13:22:32
+Analysis window: [13:22:05, 13:22:33)
+First relevant packet: 13:22:06.647880
+Last relevant packet: 13:22:32.960255
+
+NETWORK CAPTURE
+Total captured packets: 428
+Main activity packets: 301
+Previous activity packets: 127
+Kernel drops: 0
+
+AUTHENTICATION EVENTS
+Planned password attempts reported by client: 30
+Failed password records: 34
+Successful authentication records: 0
+Authentication limit events: 4
+Source ports with failed authentication: 8
+Previous manual authentication failures: 4
+Exact duplicate log entries: 0
+
+SURICATA EVENTS
+SSH events: 9
+Unique SSH flow IDs: 9
+Matching flow events: 9
+Packets to server: 135
+Packets to client: 166
+Total flow packets: 301
+Matching alerts: 0
+
+RESOURCE MEASUREMENTS
+Sampling interval: 2 seconds
+Idle snapshots: 16
+Continuous monitoring snapshots: 482
+Suricata PID during measurement: 880
+
+METHODOLOGICAL NOTES
+Previous manual SSH activity was excluded by timestamp.
+Manual SSH client: OpenSSH_10.2p1
+Main activity SSH client: libssh_0.11.3
+Flow events were selected using matching flow_id values.
+The difference between 30 planned attempts and 34 failed
+authentication records remains unexplained.
+Exact monitoring stop timestamps were not saved.
+The last recorded sample and packet timestamps are available.
+Resource analysis and formal correlation remain pending.
